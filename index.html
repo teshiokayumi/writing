@@ -89,6 +89,7 @@
   button.ghost{background:transparent}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
 
+  /* キャラクター行 */
   .char-row{
     display:grid;grid-template-columns:160px 140px 1fr 36px;gap:10px;
     margin-bottom:10px;align-items:start;
@@ -96,6 +97,7 @@
   @media(max-width:680px){.char-row{grid-template-columns:1fr}}
   .char-row button{padding:7px 0;color:var(--muted)}
 
+  /* 形式選択 */
   .format-row{display:flex;gap:12px;flex-wrap:wrap}
   .format-card{
     flex:1;min-width:160px;
@@ -109,6 +111,7 @@
   .format-card .fname{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:16px;letter-spacing:.2em;margin-bottom:3px}
   .format-card .fdesc{font-size:12px;color:var(--muted)}
 
+  /* ステータス */
   .status{font-size:13px;color:var(--lamp);min-height:1.4em}
   .status.error{color:#e07b6e}
   .spinner{
@@ -119,6 +122,7 @@
   @keyframes spin{to{transform:rotate(360deg)}}
   @media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
 
+  /* 原稿出力(署名要素:原稿用紙) */
   .paper{
     background:var(--paper);
     color:var(--ink);
@@ -302,17 +306,19 @@
 (function(){
   "use strict";
 
+  /* ---------- 状態 ---------- */
   const state = {
-    format: null,
+    format: null,          // synopsis | short | long
     overview: "",
-    chapters: [],
-    manuscript: "",
+    chapters: [],          // {title, summary, text}
+    manuscript: "",        // 完成本文(あらすじ/短編/長編連結)
     vertical: false,
     busy: false
   };
 
   const $ = id => document.getElementById(id);
 
+  /* ---------- キャラクター行 ---------- */
   function addCharRow(name="", role="", desc=""){
     const row = document.createElement("div");
     row.className = "char-row";
@@ -330,6 +336,7 @@
   $("addChar").addEventListener("click", () => addCharRow());
   addCharRow(); addCharRow();
 
+  /* ---------- 形式選択 ---------- */
   document.querySelectorAll(".format-card").forEach(card => {
     card.addEventListener("click", () => {
       document.querySelectorAll(".format-card").forEach(c => c.classList.remove("selected"));
@@ -338,6 +345,7 @@
     });
   });
 
+  /* ---------- 入力の収集 ---------- */
   function collectBrief(){
     const chars = [...document.querySelectorAll(".char-row")].map(r => ({
       name: r.querySelector(".c-name").value.trim(),
@@ -366,6 +374,7 @@
     return lines.join("\n");
   }
 
+  /* ---------- Gemini API ---------- */
   async function callGemini(prompt, maxTokens){
     const key = $("apiKey").value.trim();
     if (!key) throw new Error("APIキーが入力されていません。「一 API設定」にキーを入力してください。");
@@ -386,7 +395,7 @@
       try {
         const e = await res.json();
         if (e.error && e.error.message) msg += ": " + e.error.message;
-      } catch(_){ }
+      } catch(_){}
       if (res.status === 400 || res.status === 403) msg += "\nAPIキーが正しいかご確認ください。";
       if (res.status === 429) msg += "\nレート制限です。少し待ってから再試行してください。";
       throw new Error(msg);
@@ -411,6 +420,7 @@
     el.textContent = text || "";
   }
 
+  /* ---------- 概要生成 ---------- */
   const FORMAT_LABEL = { synopsis:"あらすじ", short:"短編小説", long:"長編小説" };
 
   async function generateOverview(){
@@ -460,6 +470,7 @@ ${state.format === "long" ? "- 章立て案(「第1章:章タイトル — 章�
   $("genOverview").addEventListener("click", generateOverview);
   $("regenOverview").addEventListener("click", generateOverview);
 
+  /* ---------- 概要承認 → 執筆 ---------- */
   $("approveBtn").addEventListener("click", async () => {
     if (state.busy) return;
     state.overview = $("overviewText").value.trim();
@@ -513,6 +524,7 @@ ${state.overview}`;
     }
   });
 
+  /* ---------- 長編:章構成 ---------- */
   async function buildChapterPlan(){
     state.busy = true;
     $("approveBtn").disabled = true;
@@ -543,6 +555,7 @@ ${state.overview}`;
     } finally {
       state.busy = false;
       $("approveBtn").disabled = false;
+      if (state.chapters.length) renderChapterList(); // busy解除後に再描画してボタンを有効化
     }
   }
 
@@ -612,6 +625,7 @@ ${prevContext}
     }
   }
 
+  /* ---------- 原稿表示 ---------- */
   function showManuscript(heading){
     $("outputHeading").textContent = heading || "原　稿";
     $("paperOutput").textContent = state.manuscript;
@@ -647,7 +661,7 @@ ${prevContext}
   });
 
   function escapeHtml(s){
-    return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+    return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
   }
 })();
 </script>
