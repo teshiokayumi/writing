@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜稿 — 小説執筆補助</title>
+<style>
+  :root{
+    --night:#141821;        /* 夜の書斎の壁 */
+    --panel:#1d2330;        /* パネル */
+    --line:#303a4d;         /* 罫線 */
+    --paper:#f6f2e9;        /* 原稿用紙 */
+    --paper-line:#d9cdb4;   /* 原稿用紙の枡目 */
+    --ink:#262220;          /* 墨 */
+    --lamp:#d8b36a;         /* ランプの金茶 */
+    --shu:#b5483a;          /* 朱 */
+    --text:#e8e4da;
+    --muted:#9aa3b5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--night);
+    color:var(--text);
+    font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Meiryo",sans-serif;
+    line-height:1.7;
+    min-height:100vh;
+  }
+  .serif{font-family:"Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif}
+
+  header{
+    border-bottom:1px solid var(--line);
+    padding:28px 24px 22px;
+    display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  }
+  header h1{
+    font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+    font-size:26px;font-weight:600;letter-spacing:.35em;color:var(--lamp);
+  }
+  header p{color:var(--muted);font-size:13px}
+
+  main{max-width:980px;margin:0 auto;padding:28px 20px 80px}
+
+  section.card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px 22px 24px;
+    margin-bottom:22px;
+  }
+  .card h2{
+    font-family:"Hiragino Mincho ProN","Yu Mincho",serif;
+    font-size:17px;font-weight:600;letter-spacing:.18em;
+    color:var(--lamp);margin-bottom:4px;
+  }
+  .card .sub{color:var(--muted);font-size:12.5px;margin-bottom:16px}
+
+  label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:4px;letter-spacing:.05em}
+  input[type=text],input[type=password],select,textarea{
+    width:100%;
+    background:#11151d;
+    border:1px solid var(--line);
+    border-radius:6px;
+    color:var(--text);
+    font-size:14px;
+    padding:9px 11px;
+    font-family:inherit;
+  }
+  textarea{resize:vertical;min-height:72px;line-height:1.8}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--lamp);outline-offset:1px;border-color:var(--lamp)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+  @media(max-width:680px){.grid2,.grid3{grid-template-columns:1fr}}
+  .field{margin-bottom:14px}
+
+  button{
+    font-family:inherit;font-size:14px;cursor:pointer;
+    border-radius:6px;border:1px solid var(--line);
+    background:#252d3d;color:var(--text);
+    padding:9px 18px;letter-spacing:.08em;
+    transition:background .15s,border-color .15s;
+  }
+  button:hover{background:#2e3850;border-color:var(--lamp)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{
+    background:var(--shu);border-color:var(--shu);color:#fff;font-weight:600;
+  }
+  button.primary:hover:not(:disabled){background:#c95a4b}
+  button.ghost{background:transparent}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+
+  .char-row{
+    display:grid;grid-template-columns:160px 140px 1fr 36px;gap:10px;
+    margin-bottom:10px;align-items:start;
+  }
+  @media(max-width:680px){.char-row{grid-template-columns:1fr}}
+  .char-row button{padding:7px 0;color:var(--muted)}
+
+  .format-row{display:flex;gap:12px;flex-wrap:wrap}
+  .format-card{
+    flex:1;min-width:160px;
+    border:1px solid var(--line);border-radius:8px;
+    padding:14px 16px;cursor:pointer;
+    background:#11151d;
+    transition:border-color .15s,background .15s;
+  }
+  .format-card:hover{border-color:var(--lamp)}
+  .format-card.selected{border-color:var(--shu);background:#241c1d;box-shadow:inset 0 0 0 1px var(--shu)}
+  .format-card .fname{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:16px;letter-spacing:.2em;margin-bottom:3px}
+  .format-card .fdesc{font-size:12px;color:var(--muted)}
+
+  .status{font-size:13px;color:var(--lamp);min-height:1.4em}
+  .status.error{color:#e07b6e}
+  .spinner{
+    display:inline-block;width:13px;height:13px;border:2px solid var(--line);
+    border-top-color:var(--lamp);border-radius:50%;vertical-align:-2px;margin-right:7px;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.spinner{animation-duration:2s}}
+
+  .paper{
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:6px;
+    border:1px solid #c9bda2;
+    padding:34px 38px;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","MS Mincho",serif;
+    font-size:15.5px;
+    line-height:2.1;
+    white-space:pre-wrap;
+    background-image:
+      repeating-linear-gradient(transparent,transparent calc(2.1em - 1px),rgba(181,72,58,.13) calc(2.1em - 1px),rgba(181,72,58,.13) 2.1em);
+    max-height:70vh;overflow:auto;
+  }
+  .paper.vertical{
+    writing-mode:vertical-rl;
+    max-height:560px;
+    background-image:
+      repeating-linear-gradient(to left,transparent,transparent calc(2.1em - 1px),rgba(181,72,58,.13) calc(2.1em - 1px),rgba(181,72,58,.13) 2.1em);
+  }
+  .paper::-webkit-scrollbar{width:10px;height:10px}
+  .paper::-webkit-scrollbar-thumb{background:#c9bda2;border-radius:5px}
+
+  .chapter-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .chapter-item{
+    display:flex;align-items:center;gap:12px;
+    border:1px solid var(--line);border-radius:6px;padding:10px 14px;
+    background:#11151d;font-size:14px;
+  }
+  .chapter-item .ctitle{flex:1}
+  .chapter-item .done{color:var(--lamp);font-size:12px}
+  .charcount{font-size:12px;color:var(--muted);margin-left:auto}
+  .hidden{display:none}
+  .note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.6}
+  hr.thin{border:none;border-top:1px solid var(--line);margin:18px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>夜　稿</h1>
+  <p class="serif">— 要件とキャラクターから、概要を確かめて書き始める執筆補助 —</p>
+</header>
+
+<main>
+
+  <!-- ① API設定 -->
+  <section class="card">
+    <h2>一　API設定</h2>
+    <p class="sub">Google AI Studio で発行した Gemini API キーを入力してください。キーはこのページ内でのみ使用され、外部には送信されません(Google APIへの通信を除く)。</p>
+    <div class="grid2">
+      <div class="field">
+        <label for="apiKey">Google API キー</label>
+        <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="model">モデル</label>
+        <select id="model">
+          <option value="gemini-2.5-flash" selected>gemini-2.5-flash(標準・高速)</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro(高品質)</option>
+          <option value="gemini-2.0-flash">gemini-2.0-flash(軽量)</option>
+        </select>
+      </div>
+    </div>
+    <p class="note">※ ページを再読み込みするとキーは消えます。キーは <a href="https://aistudio.google.com/apikey" target="_blank" style="color:var(--lamp)">Google AI Studio</a> で無料発行できます。</p>
+  </section>
+
+  <!-- ② 作品の要件 -->
+  <section class="card">
+    <h2>二　作品の要件</h2>
+    <p class="sub">書きたい作品の設定を入力してください。空欄の項目はAIに任せられます。</p>
+    <div class="grid2">
+      <div class="field">
+        <label for="title">タイトル(任意)</label>
+        <input type="text" id="title" placeholder="未定の場合は空欄でAIが提案">
+      </div>
+      <div class="field">
+        <label for="genre">ジャンル</label>
+        <input type="text" id="genre" placeholder="例:和風ホラー、BL、ミステリ、青春">
+      </div>
+      <div class="field">
+        <label for="theme">テーマ・モチーフ</label>
+        <input type="text" id="theme" placeholder="例:土着信仰、喪失と再生、禁忌">
+      </div>
+      <div class="field">
+        <label for="setting">舞台・時代</label>
+        <input type="text" id="setting" placeholder="例:昭和初期の山村、現代の地方都市">
+      </div>
+      <div class="field">
+        <label for="tone">文体・トーン</label>
+        <input type="text" id="tone" placeholder="例:静謐で湿度のある文体、軽快な会話劇">
+      </div>
+      <div class="field">
+        <label for="pov">視点</label>
+        <select id="pov">
+          <option value="">指定なし(AIに任せる)</option>
+          <option>一人称</option>
+          <option>三人称一元視点</option>
+          <option>三人称神視点</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="extra">その他の要望(展開・結末・入れたい場面・禁則事項など)</label>
+      <textarea id="extra" placeholder="例:結末は救いのあるものに。回想シーンを一箇所入れる。残酷描写は控えめに。"></textarea>
+    </div>
+  </section>
+
+  <!-- ③ キャラクター -->
+  <section class="card">
+    <h2>三　キャラクター</h2>
+    <p class="sub">登場人物を入力してください。行は自由に追加・削除できます。</p>
+    <div id="charContainer"></div>
+    <div class="btnrow">
+      <button type="button" id="addChar">＋ キャラクターを追加</button>
+    </div>
+  </section>
+
+  <!-- ④ 形式選択 -->
+  <section class="card">
+    <h2>四　形式を選ぶ</h2>
+    <p class="sub">出力する形式を選んでください。</p>
+    <div class="format-row" id="formatRow">
+      <div class="format-card" data-format="synopsis">
+        <div class="fname serif">あらすじ</div>
+        <div class="fdesc">800〜1,500字程度の梗概。企画書・プロット確認用。</div>
+      </div>
+      <div class="format-card" data-format="short">
+        <div class="fname serif">短　編</div>
+        <div class="fdesc">6,000〜10,000字程度の読み切り一篇。</div>
+      </div>
+      <div class="format-card" data-format="long">
+        <div class="fname serif">長　編</div>
+        <div class="fdesc">章立てを設計し、一章ずつ順に執筆。</div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="primary" id="genOverview">概要を生成する</button>
+      <span class="status" id="overviewStatus"></span>
+    </div>
+  </section>
+
+  <!-- ⑤ 概要確認 -->
+  <section class="card hidden" id="overviewSection">
+    <h2>五　概要の確認</h2>
+    <p class="sub">生成された概要です。気になる箇所は直接書き換えてから、執筆へ進んでください。</p>
+    <textarea id="overviewText" style="min-height:260px;font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:14.5px;line-height:2"></textarea>
+    <div class="btnrow">
+      <button type="button" class="primary" id="approveBtn">この概要で執筆する</button>
+      <button type="button" class="ghost" id="regenOverview">概要を作り直す</button>
+      <span class="status" id="approveStatus"></span>
+    </div>
+  </section>
+
+  <!-- ⑥ 長編:章構成 -->
+  <section class="card hidden" id="chapterSection">
+    <h2>六　章構成</h2>
+    <p class="sub">概要から設計した章立てです。上から順に執筆してください(前章の内容を引き継ぎます)。</p>
+    <div class="chapter-list" id="chapterList"></div>
+    <div class="btnrow">
+      <span class="status" id="chapterStatus"></span>
+    </div>
+  </section>
+
+  <!-- ⑦ 原稿 -->
+  <section class="card hidden" id="outputSection">
+    <h2 id="outputHeading">原　稿</h2>
+    <p class="sub">完成した本文です。縦書き表示・コピー・テキスト保存ができます。</p>
+    <div class="btnrow" style="margin:0 0 14px">
+      <button type="button" id="toggleVertical">縦書きで読む</button>
+      <button type="button" id="copyBtn">コピー</button>
+      <button type="button" id="downloadBtn">.txt で保存</button>
+      <span class="charcount" id="charCount"></span>
+    </div>
+    <div class="paper" id="paperOutput"></div>
+  </section>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+
+  const state = {
+    format: null,
+    overview: "",
+    chapters: [],
+    manuscript: "",
+    vertical: false,
+    busy: false
+  };
+
+  const $ = id => document.getElementById(id);
+
+  function addCharRow(name="", role="", desc=""){
+    const row = document.createElement("div");
+    row.className = "char-row";
+    row.innerHTML = `
+      <input type="text" class="c-name" placeholder="名前" value="">
+      <input type="text" class="c-role" placeholder="役割(主人公など)" value="">
+      <textarea class="c-desc" placeholder="性格・外見・背景・関係性など" rows="2"></textarea>
+      <button type="button" title="この行を削除">×</button>`;
+    row.querySelector(".c-name").value = name;
+    row.querySelector(".c-role").value = role;
+    row.querySelector(".c-desc").value = desc;
+    row.querySelector("button").addEventListener("click", () => row.remove());
+    $("charContainer").appendChild(row);
+  }
+  $("addChar").addEventListener("click", () => addCharRow());
+  addCharRow(); addCharRow();
+
+  document.querySelectorAll(".format-card").forEach(card => {
+    card.addEventListener("click", () => {
+      document.querySelectorAll(".format-card").forEach(c => c.classList.remove("selected"));
+      card.classList.add("selected");
+      state.format = card.dataset.format;
+    });
+  });
+
+  function collectBrief(){
+    const chars = [...document.querySelectorAll(".char-row")].map(r => ({
+      name: r.querySelector(".c-name").value.trim(),
+      role: r.querySelector(".c-role").value.trim(),
+      desc: r.querySelector(".c-desc").value.trim()
+    })).filter(c => c.name || c.role || c.desc);
+
+    const lines = [];
+    const v = id => $(id).value.trim();
+    if (v("title"))   lines.push("タイトル: " + v("title")); else lines.push("タイトル: 未定(提案してよい)");
+    if (v("genre"))   lines.push("ジャンル: " + v("genre"));
+    if (v("theme"))   lines.push("テーマ・モチーフ: " + v("theme"));
+    if (v("setting")) lines.push("舞台・時代: " + v("setting"));
+    if (v("tone"))    lines.push("文体・トーン: " + v("tone"));
+    if (v("pov"))     lines.push("視点: " + v("pov"));
+    if (v("extra"))   lines.push("その他の要望:\n" + v("extra"));
+
+    if (chars.length){
+      lines.push("\n登場人物:");
+      chars.forEach(c => {
+        lines.push(`- ${c.name || "(名称未定)"}${c.role ? "(" + c.role + ")" : ""}${c.desc ? ":" + c.desc : ""}`);
+      });
+    } else {
+      lines.push("\n登場人物: 指定なし(要件に合わせて創作してよい)");
+    }
+    return lines.join("\n");
+  }
+
+  async function callGemini(prompt, maxTokens){
+    const key = $("apiKey").value.trim();
+    if (!key) throw new Error("APIキーが入力されていません。「一 API設定」にキーを入力してください。");
+    const model = $("model").value;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.95, maxOutputTokens: maxTokens || 8192 }
+      })
+    });
+
+    if (!res.ok){
+      let msg = `APIエラー(${res.status})`;
+      try {
+        const e = await res.json();
+        if (e.error && e.error.message) msg += ": " + e.error.message;
+      } catch(_){ }
+      if (res.status === 400 || res.status === 403) msg += "\nAPIキーが正しいかご確認ください。";
+      if (res.status === 429) msg += "\nレート制限です。少し待ってから再試行してください。";
+      throw new Error(msg);
+    }
+
+    const data = await res.json();
+    const cand = data.candidates && data.candidates[0];
+    if (!cand || !cand.content || !cand.content.parts){
+      throw new Error("応答が空でした。安全フィルタに触れた可能性があります。要件を調整して再試行してください。");
+    }
+    return cand.content.parts.map(p => p.text || "").join("").trim();
+  }
+
+  function setStatus(id, text, isError){
+    const el = $(id);
+    el.classList.toggle("error", !!isError);
+    el.innerHTML = text ? (isError ? "" : '<span class="spinner"></span>') + text.replace(/\n/g,"<br>") : "";
+  }
+  function setDone(id, text){
+    const el = $(id);
+    el.classList.remove("error");
+    el.textContent = text || "";
+  }
+
+  const FORMAT_LABEL = { synopsis:"あらすじ", short:"短編小説", long:"長編小説" };
+
+  async function generateOverview(){
+    if (state.busy) return;
+    if (!state.format){ setStatus("overviewStatus","形式(あらすじ・短編・長編)を選んでください。",true); return; }
+    state.busy = true;
+    $("genOverview").disabled = true;
+    setStatus("overviewStatus","概要を生成しています…");
+
+    const brief = collectBrief();
+    let formatNote = "";
+    if (state.format === "synopsis") formatNote = "最終出力はあらすじ(梗概)です。";
+    if (state.format === "short")    formatNote = "最終出力は6,000〜10,000字程度の短編小説です。";
+    if (state.format === "long")     formatNote = "最終出力は長編小説で、後で章立てに分けて一章ずつ執筆します。全体は5〜8章を想定してください。";
+
+    const prompt =
+`あなたは日本語の小説の構成作家です。以下の要件から、執筆前に作者が確認するための「作品概要」を日本語で作成してください。
+
+【要件】
+${brief}
+
+【形式】${FORMAT_LABEL[state.format]}。${formatNote}
+
+【出力する概要に含めるもの】
+- タイトル案
+- 作品コンセプト(2〜3行)
+- 主要登場人物と関係性(箇条書き)
+- 物語の流れ(起承転結が分かるように、結末まで明かす)
+${state.format === "long" ? "- 章立て案(「第1章:章タイトル — 章の内容」の形式で1行ずつ)" : ""}
+
+概要のみを出力し、前置きや解説は不要です。`;
+
+    try {
+      const text = await callGemini(prompt, 4096);
+      state.overview = text;
+      $("overviewText").value = text;
+      $("overviewSection").classList.remove("hidden");
+      setDone("overviewStatus","概要を生成しました。下で内容を確認してください。");
+      $("overviewSection").scrollIntoView({behavior:"smooth"});
+    } catch(err){
+      setStatus("overviewStatus", err.message, true);
+    } finally {
+      state.busy = false;
+      $("genOverview").disabled = false;
+    }
+  }
+  $("genOverview").addEventListener("click", generateOverview);
+  $("regenOverview").addEventListener("click", generateOverview);
+
+  $("approveBtn").addEventListener("click", async () => {
+    if (state.busy) return;
+    state.overview = $("overviewText").value.trim();
+    if (!state.overview){ setStatus("approveStatus","概要が空です。",true); return; }
+
+    if (state.format === "long"){ await buildChapterPlan(); return; }
+
+    state.busy = true;
+    $("approveBtn").disabled = true;
+    setStatus("approveStatus", state.format === "synopsis" ? "あらすじを執筆しています…" : "短編を執筆しています…(数分かかる場合があります)");
+
+    const brief = collectBrief();
+    let prompt;
+    if (state.format === "synopsis"){
+      prompt =
+`あなたは日本語の小説家です。以下の要件と承認済みの概要に基づき、完成度の高い「あらすじ(梗概)」を800〜1,500字で日本語で執筆してください。結末まで明かす、読み物として整った文章にしてください。本文のみを出力してください。
+
+【要件】
+${brief}
+
+【承認済みの概要】
+${state.overview}`;
+    } else {
+      prompt =
+`あなたは日本語の小説家です。以下の要件と承認済みの概要に基づき、短編小説を日本語で執筆してください。
+
+【執筆条件】
+- 分量はおよそ6,000〜10,000字
+- 概要の流れを尊重しつつ、描写・会話・心情を豊かに肉付けする
+- 指定された文体・視点を守る
+- 冒頭にタイトルを一行で記し、その後に本文を続ける
+- 本文のみを出力(解説・前置き不要)
+
+【要件】
+${brief}
+
+【承認済みの概要】
+${state.overview}`;
+    }
+
+    try {
+      const text = await callGemini(prompt, 16384);
+      state.manuscript = text;
+      showManuscript(state.format === "synopsis" ? "あらすじ" : "短編原稿");
+      setDone("approveStatus","完成しました。下の原稿をご確認ください。");
+    } catch(err){
+      setStatus("approveStatus", err.message, true);
+    } finally {
+      state.busy = false;
+      $("approveBtn").disabled = false;
+    }
+  });
+
+  async function buildChapterPlan(){
+    state.busy = true;
+    $("approveBtn").disabled = true;
+    setStatus("approveStatus","章構成を設計しています…");
+
+    const prompt =
+`以下の小説の概要から章構成を作成し、JSONのみを出力してください(コードブロックや説明は不要)。
+形式: {"chapters":[{"title":"章タイトル","summary":"その章で起こることの要約(2〜3文)"}]}
+章数は5〜8章。概要に章立て案がある場合はそれを尊重してください。
+
+【概要】
+${state.overview}`;
+
+    try {
+      const raw = await callGemini(prompt, 4096);
+      const cleaned = raw.replace(/```json|```/g,"").trim();
+      const start = cleaned.indexOf("{");
+      const end = cleaned.lastIndexOf("}");
+      const plan = JSON.parse(cleaned.slice(start, end + 1));
+      if (!plan.chapters || !plan.chapters.length) throw new Error("章構成の解析に失敗しました。");
+      state.chapters = plan.chapters.map(c => ({ title: c.title, summary: c.summary, text: "" }));
+      renderChapterList();
+      $("chapterSection").classList.remove("hidden");
+      setDone("approveStatus","章構成を作成しました。「六 章構成」から順に執筆してください。");
+      $("chapterSection").scrollIntoView({behavior:"smooth"});
+    } catch(err){
+      setStatus("approveStatus", "章構成の作成に失敗しました: " + err.message, true);
+    } finally {
+      state.busy = false;
+      $("approveBtn").disabled = false;
+    }
+  }
+
+  function renderChapterList(){
+    const list = $("chapterList");
+    list.innerHTML = "";
+    state.chapters.forEach((ch, i) => {
+      const prevDone = i === 0 || !!state.chapters[i-1].text;
+      const item = document.createElement("div");
+      item.className = "chapter-item";
+      item.innerHTML = `
+        <span class="ctitle serif">第${i+1}章　${escapeHtml(ch.title)}</span>
+        ${ch.text ? '<span class="done">✓ 執筆済(' + ch.text.length + '字)</span>' : ""}
+        <button type="button" ${(!prevDone || state.busy) ? "disabled" : ""}>${ch.text ? "書き直す" : "執筆する"}</button>`;
+      item.querySelector("button").addEventListener("click", () => writeChapter(i));
+      list.appendChild(item);
+    });
+  }
+
+  async function writeChapter(i){
+    if (state.busy) return;
+    state.busy = true;
+    renderChapterList();
+    setStatus("chapterStatus", `第${i+1}章「${state.chapters[i].title}」を執筆しています…`);
+
+    const brief = collectBrief();
+    const done = state.chapters.slice(0, i).filter(c => c.text);
+    const prevContext = done.length
+      ? "【これまでの章の要点】\n" + done.map((c,k)=>`第${k+1}章「${c.title}」: ${c.summary}`).join("\n")
+        + "\n\n【直前の章の末尾(文体と流れの参考)】\n…" + done[done.length-1].text.slice(-1500)
+      : "(この章が第1章です)";
+
+    const isLast = i === state.chapters.length - 1;
+    const prompt =
+`あなたは日本語の小説家です。長編小説の「第${i+1}章」を日本語で執筆してください。
+
+【作品の要件】
+${brief}
+
+【作品全体の概要】
+${state.overview}
+
+【全体の章構成】
+${state.chapters.map((c,k)=>`第${k+1}章「${c.title}」: ${c.summary}`).join("\n")}
+
+${prevContext}
+
+【執筆条件】
+- 今回執筆するのは第${i+1}章「${state.chapters[i].title}」のみ(内容: ${state.chapters[i].summary})
+- 分量は4,000〜7,000字程度
+- 前章までの流れと文体を引き継ぐ
+- ${isLast ? "最終章として物語をきちんと締めくくる" : "次章へ続く引きを意識する"}
+- 冒頭に「第${i+1}章　${state.chapters[i].title}」と見出しを置き、その後に本文
+- 本文のみを出力(解説不要)`;
+
+    try {
+      const text = await callGemini(prompt, 16384);
+      state.chapters[i].text = text;
+      state.manuscript = state.chapters.filter(c => c.text).map(c => c.text).join("\n\n\n");
+      showManuscript("長編原稿(執筆済みの章まで)");
+      setDone("chapterStatus", `第${i+1}章が完成しました。`);
+    } catch(err){
+      setStatus("chapterStatus", err.message, true);
+    } finally {
+      state.busy = false;
+      renderChapterList();
+    }
+  }
+
+  function showManuscript(heading){
+    $("outputHeading").textContent = heading || "原　稿";
+    $("paperOutput").textContent = state.manuscript;
+    $("charCount").textContent = state.manuscript.replace(/\s/g,"").length.toLocaleString() + " 字";
+    $("outputSection").classList.remove("hidden");
+    $("outputSection").scrollIntoView({behavior:"smooth"});
+  }
+
+  $("toggleVertical").addEventListener("click", () => {
+    state.vertical = !state.vertical;
+    $("paperOutput").classList.toggle("vertical", state.vertical);
+    $("toggleVertical").textContent = state.vertical ? "横書きに戻す" : "縦書きで読む";
+  });
+
+  $("copyBtn").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(state.manuscript);
+      $("copyBtn").textContent = "コピーしました";
+      setTimeout(()=> $("copyBtn").textContent = "コピー", 1600);
+    } catch(_){
+      alert("コピーに失敗しました。原稿を選択して手動でコピーしてください。");
+    }
+  });
+
+  $("downloadBtn").addEventListener("click", () => {
+    const blob = new Blob([state.manuscript], {type:"text/plain;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    const title = ($("title").value.trim() || "原稿").replace(/[\\/:*?"<>|]/g,"_");
+    a.download = title + ".txt";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+  }
+})();
+</script>
+</body>
+</html>
